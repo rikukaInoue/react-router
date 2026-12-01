@@ -27,6 +27,7 @@ import {
   UNSAFE_hydrationRouteProperties as hydrationRouteProperties,
   UNSAFE_createClientRoutesWithHMRRevalidationOptOut as createClientRoutesWithHMRRevalidationOptOut,
 } from "react-router";
+import { unstable_preloadRoutePattern } from "react-router/route-pattern";
 import { CRITICAL_CSS_DATA_ATTRIBUTE } from "../dom/ssr/components";
 import { RouterProvider } from "./dom-router-provider";
 import type { ClientInstrumentation } from "../router/instrumentation";
@@ -131,6 +132,14 @@ function createHydratedRouter({
     throw ssrInfo.stateDecodingPromise;
   }
 
+  if (ssrInfo.context.future.unstable_routePatternMatching) {
+    // The matcher must be initialized before anything matches routes on the
+    // client: `getHydrationData` below creates a matcher, and so does
+    // `createRouter`. The server build opted in via react-router.config.ts,
+    // so the client follows the same flag from the server handoff.
+    unstable_preloadRoutePattern();
+  }
+
   let routes = createClientRoutes(
     ssrInfo.manifest.routes,
     ssrInfo.routeModules,
@@ -197,6 +206,8 @@ function createHydratedRouter({
     future: {
       unstable_customRouteDiscovery:
         ssrInfo.context.future.unstable_customRouteDiscovery,
+      unstable_routePatternMatching:
+        ssrInfo.context.future.unstable_routePatternMatching,
     },
     basename: ssrInfo.context.basename,
     getContext,

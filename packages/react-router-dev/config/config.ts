@@ -97,6 +97,12 @@ interface FutureConfig {
   unstable_customRouteDiscovery: boolean;
   unstable_enableNodeReadableStream: boolean;
   unstable_optimizeDeps: boolean;
+  /**
+   * Opt the server static handler and the hydrated browser router into the
+   * `@remix-run/route-pattern` matcher. Enables `unstable_validateParams` in
+   * `routes.ts`.
+   */
+  unstable_routePatternMatching: boolean;
 }
 
 type SplitRouteModulesOption = boolean | "enforce";
@@ -801,6 +807,8 @@ async function resolveConfig({
       userAndPresetConfigs.future?.unstable_enableNodeReadableStream ?? false,
     unstable_optimizeDeps:
       userAndPresetConfigs.future?.unstable_optimizeDeps ?? false,
+    unstable_routePatternMatching:
+      userAndPresetConfigs.future?.unstable_routePatternMatching ?? false,
   };
 
   let allowedActionOrigins = userAndPresetConfigs.allowedActionOrigins ?? false;

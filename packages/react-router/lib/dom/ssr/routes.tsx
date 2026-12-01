@@ -29,6 +29,27 @@ export interface Route {
   id: string;
   parentId?: string;
   path?: string;
+  /**
+   * Serialized `unstable_validateParams` from the route manifest. Rebuilt into
+   * `RegExp` instances via `deserializeValidateParams` when creating data routes.
+   */
+  unstable_validateParams?: SerializedValidateParams;
+}
+
+export type SerializedValidateParams = Record<
+  string,
+  { source: string; flags: string }
+>;
+
+export function deserializeValidateParams(
+  serialized: SerializedValidateParams | undefined,
+): Record<string, RegExp> | undefined {
+  if (!serialized) return undefined;
+  let validateParams: Record<string, RegExp> = {};
+  for (let [param, { source, flags }] of Object.entries(serialized)) {
+    validateParams[param] = new RegExp(source, flags);
+  }
+  return validateParams;
 }
 
 export interface EntryRoute extends Route {
@@ -142,6 +163,9 @@ export function createServerRoutes(
     let dataRoute: DataRouteObject = {
       ...getRouteComponents(route, routeModule, isSpaMode),
       caseSensitive: route.caseSensitive,
+      unstable_validateParams: deserializeValidateParams(
+        route.unstable_validateParams,
+      ),
       id: route.id,
       index: route.index,
       path: route.path,
@@ -304,6 +328,9 @@ export function createClientRoutes(
 
     let dataRoute: DataRouteObject = {
       caseSensitive: route.caseSensitive,
+      unstable_validateParams: deserializeValidateParams(
+        route.unstable_validateParams,
+      ),
       id: route.id,
       index: route.index,
       path: route.path,

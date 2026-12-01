@@ -182,11 +182,22 @@ const groupRoutesByParentId = (manifest: RouteManifest) => {
   return routes;
 };
 
-type RouteManifestEntryWithChildren = Omit<RouteManifestEntry, "index"> &
+// `unstable_validateParams` is stored in its serialized form in the manifest,
+// which does not satisfy `RouteObject`. This dev-time CSS crawl uses the legacy
+// matcher anyway, so the field is dropped here.
+type RouteManifestEntryWithChildren = Omit<
+  RouteManifestEntry,
+  "index" | "unstable_validateParams"
+> &
   (
     | { index?: false | undefined; children: RouteManifestEntryWithChildren[] }
     | { index: true; children?: never }
   );
+
+const omitValidateParams = ({
+  unstable_validateParams: _validateParams,
+  ...route
+}: RouteManifestEntry) => route;
 
 const createRoutesWithChildren = (
   manifest: RouteManifest,
@@ -194,7 +205,7 @@ const createRoutesWithChildren = (
   routesByParentId = groupRoutesByParentId(manifest),
 ): RouteManifestEntryWithChildren[] => {
   return (routesByParentId[parentId] || []).map((route) => ({
-    ...route,
+    ...omitValidateParams(route),
     ...(route.index
       ? {
           index: true,

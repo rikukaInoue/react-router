@@ -60,6 +60,7 @@ export interface EntryContext extends FrameworkContextObject {
 
 export interface FutureConfig {
   unstable_customRouteDiscovery?: boolean;
+  unstable_routePatternMatching?: boolean;
 }
 
 export type CriticalCss = string | { rel: "stylesheet"; href: string };

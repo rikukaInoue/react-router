@@ -866,6 +866,7 @@ export const reactRouterVitePlugin: ReactRouterVitePlugin = () => {
           path: ${JSON.stringify(route.path)},
           index: ${JSON.stringify(route.index)},
           caseSensitive: ${JSON.stringify(route.caseSensitive)},
+          unstable_validateParams: ${JSON.stringify(route.unstable_validateParams)},
           module: route${index}
         }`;
           })
@@ -1035,6 +1036,7 @@ export const reactRouterVitePlugin: ReactRouterVitePlugin = () => {
         path: route.path,
         index: route.index,
         caseSensitive: route.caseSensitive,
+        unstable_validateParams: route.unstable_validateParams,
         hasAction: sourceExports.includes("action"),
         hasLoader: sourceExports.includes("loader"),
         hasClientAction,
@@ -1189,6 +1191,7 @@ export const reactRouterVitePlugin: ReactRouterVitePlugin = () => {
         path: route.path,
         index: route.index,
         caseSensitive: route.caseSensitive,
+        unstable_validateParams: route.unstable_validateParams,
         module: routeModulePath,
         // Split route modules are a build-time optimization
         clientActionModule: undefined,
@@ -1366,6 +1369,10 @@ export const reactRouterVitePlugin: ReactRouterVitePlugin = () => {
               // Mismatching routers cause `Error: You must render this element inside a <Remix> element`.
               "react-router",
               "react-router/dom",
+              // The route-pattern preload sets module state that the router
+              // reads. A second copy of that module (one pre-bundled, one not)
+              // makes `future.unstable_routePatternMatching` throw on the client.
+              "react-router/route-pattern",
             ],
           },
           ...defineCompilerOptions({
@@ -1389,6 +1396,7 @@ export const reactRouterVitePlugin: ReactRouterVitePlugin = () => {
               // see description for `optimizeDeps.include`
               "react-router",
               "react-router/dom",
+              "react-router/route-pattern",
             ],
             conditions:
               viteCommand === "build"
@@ -3091,6 +3099,7 @@ async function getRouteMetadata(
     path: route.path,
     index: route.index,
     caseSensitive: route.caseSensitive,
+    unstable_validateParams: route.unstable_validateParams,
     url: combineURLs(
       ctx.publicPath,
       "/" +

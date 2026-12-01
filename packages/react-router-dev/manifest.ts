@@ -4,6 +4,7 @@ export type ManifestRoute = {
   path?: string;
   index?: boolean;
   caseSensitive?: boolean;
+  unstable_validateParams?: Record<string, { source: string; flags: string }>;
   module: string;
   clientLoaderModule: string | undefined;
   clientActionModule: string | undefined;

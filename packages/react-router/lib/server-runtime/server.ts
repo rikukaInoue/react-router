@@ -24,6 +24,7 @@ import type { RouteMatch } from "./routeMatching";
 import { matchServerRoutes } from "./routeMatching";
 import type { ServerRoute } from "./routes";
 import { createStaticHandlerDataRoutes } from "./routes";
+import { unstable_preloadRoutePattern } from "../router/matcher-route-pattern.preload";
 import type { ServerHandoff } from "./serverHandoff";
 import { createServerHandoffString } from "./serverHandoff";
 import { getBuildTimeHeader, getDevServerHooks } from "./dev";
@@ -62,6 +63,11 @@ export type CreateRequestHandlerFunction = (
 ) => RequestHandler;
 
 function derive(build: ServerBuild, mode?: string) {
+  if (build.future.unstable_routePatternMatching) {
+    // Framework Mode owns the static handler, so it preloads the matcher on
+    // behalf of the app instead of requiring a manual call in entry.server.
+    unstable_preloadRoutePattern();
+  }
   let dataRoutes = createStaticHandlerDataRoutes(build.routes);
   let serverMode = isServerMode(mode) ? mode : ServerMode.Production;
   let staticHandler = createStaticHandler(dataRoutes, {

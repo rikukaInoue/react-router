@@ -8,6 +8,7 @@ import type {
 import { redirectDocument, replace, redirect } from "../router/utils";
 import { callRouteHandler } from "./data";
 import type { Route } from "../dom/ssr/routes";
+import { deserializeValidateParams } from "../dom/ssr/routes";
 import type {
   SingleFetchResult,
   SingleFetchResults,
@@ -57,6 +58,9 @@ export function createStaticHandlerDataRoutes(
     let commonRoute = {
       id: route.id,
       path: route.path,
+      unstable_validateParams: deserializeValidateParams(
+        route.unstable_validateParams,
+      ),
       middleware: route.module.middleware as unknown as
         | MiddlewareFunction[]
         | undefined,

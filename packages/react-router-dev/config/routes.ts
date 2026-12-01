@@ -21,6 +21,34 @@ export function getAppDirectory() {
   return globalThis.__reactRouterAppDirectory;
 }
 
+/**
+ * JSON serializable form of `Record<string, RegExp>` used in route manifests.
+ */
+export type SerializedValidateParams = Record<
+  string,
+  { source: string; flags: string }
+>;
+
+// `routes.ts` may be evaluated in a different realm than this module, so avoid
+// relying on `instanceof RegExp` alone.
+function isRegExp(value: unknown): value is RegExp {
+  return (
+    value instanceof RegExp ||
+    Object.prototype.toString.call(value) === "[object RegExp]"
+  );
+}
+
+export function serializeValidateParams(
+  validateParams: Record<string, RegExp> | undefined,
+): SerializedValidateParams | undefined {
+  if (!validateParams) return undefined;
+  let serialized: SerializedValidateParams = {};
+  for (let [param, re] of Object.entries(validateParams)) {
+    serialized[param] = { source: re.source, flags: re.flags };
+  }
+  return serialized;
+}
+
 export interface RouteManifestEntry {
   /**
    * The path this route uses to match on the URL pathname.
@@ -36,6 +64,13 @@ export interface RouteManifestEntry {
    * Should be `true` if the `path` is case-sensitive. Defaults to `false`.
    */
   caseSensitive?: boolean;
+
+  /**
+   * Serialized form of `RouteConfigEntry.unstable_validateParams`. `RegExp`
+   * values are stored as `{ source, flags }` so the manifest stays JSON
+   * serializable, and are rebuilt into `RegExp` instances at runtime.
+   */
+  unstable_validateParams?: SerializedValidateParams;
 
   /**
    * The unique id for this route, named like its `file` but without the
@@ -87,6 +122,23 @@ export interface RouteConfigEntry {
   caseSensitive?: boolean;
 
   /**
+   * Regular expressions used to validate dynamic segment values after a
+   * route-pattern match. When a param does not match, the route is treated as
+   * a non-match and matching continues with the next route. Requires
+   * `future.unstable_routePatternMatching` in `react-router.config.ts`.
+   *
+   * ```ts
+   * route(":food/:drink", "./menu.tsx", {
+   *   unstable_validateParams: {
+   *     food: /^(meats|cheeses)$/,
+   *     drink: /^(beers|sakes)$/,
+   *   },
+   * });
+   * ```
+   */
+  unstable_validateParams?: Record<string, RegExp>;
+
+  /**
    * The path to the entry point for this route, relative to
    * `config.appDirectory`.
    */
@@ -121,6 +173,15 @@ export const routeConfigEntrySchema: v.BaseSchema<
     path: v.optional(v.string()),
     index: v.optional(v.boolean()),
     caseSensitive: v.optional(v.boolean()),
+    unstable_validateParams: v.optional(
+      v.record(
+        v.string(),
+        v.custom<RegExp>(
+          isRegExp,
+          "Invalid type: Expected RegExp for unstable_validateParams value",
+        ),
+      ),
+    ),
     file: v.string(),
     children: v.optional(v.array(v.lazy(() => routeConfigEntrySchema))),
   }),
@@ -187,6 +248,7 @@ const createConfigRouteOptionKeys = [
   "id",
   "index",
   "caseSensitive",
+  "unstable_validateParams",
 ] as const satisfies Array<keyof RouteConfigEntry>;
 type CreateRouteOptions = Pick<
   RouteConfigEntry,
@@ -371,6 +433,9 @@ export function configRoutesToRouteManifest(
       path: route.path,
       index: route.index,
       caseSensitive: route.caseSensitive,
+      unstable_validateParams: serializeValidateParams(
+        route.unstable_validateParams,
+      ),
     };
 
     if (routeManifest.hasOwnProperty(id)) {
